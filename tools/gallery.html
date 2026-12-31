@@ -1,0 +1,18 @@
+<!doctype html><meta charset="utf-8"><title>Galerie</title>
+<style>@font-face{font-family:Grandstander;font-weight:800;src:url(../assets/fonts/grandstander-800-latin.woff2)}body{margin:0;background:#c9d2bb;font:12px sans-serif}canvas{display:block}</style><canvas id="c" width="1500" height="1240"></canvas>
+<script type="module">
+import { FOES, MINIBOSSES, BOSSES } from '../js/data/foes.js';
+import { drawFoe } from '../js/art/foes.js';
+import { drawGodias } from '../js/art/godias.js';
+import { ITEMS } from '../js/art/items.js';
+const c = document.getElementById('c').getContext('2d');
+await document.fonts.load('800 12px Grandstander');
+c.lineJoin = c.lineCap = 'round';
+const at = (x, y, s, f) => { c.save(); c.translate(x, y); c.scale(s, s); f(); c.restore(); };
+const cls = ['', 'kuchar', 'udrzbar', 'vratny', 'psovod', 'primar', 'pacient'];
+for (let i = 0; i <= 10; i++) at(70 + i * 130, 150, 1.5, () => drawGodias(c, { coat: i, boots: i, gloves: i, specs: i, belt: i > 2 ? i : 0, cls: cls[i % 7], walk: i, moving: i % 2 === 1, t: i, mood: i === 9 ? 'ouch' : 'grin' }));
+Object.keys(FOES).forEach((id, i) => { const x = 70 + (i % 13) * 112, y = 300 + Math.floor(i / 13) * 140; at(x, y, 1.25, () => drawFoe(c, id, i)); c.fillStyle = '#222'; c.font = '12px sans-serif'; c.textAlign = 'center'; c.fillText(id, x, y + 16); });
+[...Object.keys(BOSSES)].forEach((id, i) => at(110 + i * 230, 690, 2, () => drawFoe(c, id, i)));
+Object.keys(ITEMS).forEach((id, i) => { const x = 40 + (i % 20) * 74, y = 760 + Math.floor(i / 20) * 86; at(x, y, 1.4, () => ITEMS[id](c, 1)); c.fillStyle = '#222'; c.font = '10px sans-serif'; c.textAlign = 'center'; c.fillText(id, x, y + 40); });
+document.title = 'hotovo';
+</script>

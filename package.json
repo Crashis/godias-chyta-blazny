@@ -1,0 +1,12 @@
+{
+  "name": "godias-chyta-blazny",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Vtipná survivor hra do prohlížeče: Godias chytá blázny na noční směně.",
+  "scripts": {
+    "test": "node --test tests/*.test.mjs",
+    "sim": "node tools/sim.mjs",
+    "start": "node tools/serve.mjs"
+  }
+}

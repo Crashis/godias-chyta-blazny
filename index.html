@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<title>Godias chytá blázny</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="description" content="Noční směna v ústavu U Veselé kliky v Havlíčkově Brodě. Chytej Napoleony, toustovače a dvoumístné koně, vylepšuj plášť a dožij se rána. Zdarma v prohlížeči.">
+<meta name="theme-color" content="#1b2340">
+<meta property="og:title" content="Godias chytá blázny">
+<meta property="og:description" content="Dveře na příjmu jsou dokořán a Napoleon má plán. Všichni Napoleoni.">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="cs_CZ">
+<meta property="og:image" content="https://crashis.github.io/godias-chyta-blazny/assets/nahled.png">
+<link rel="icon" href="assets/ikona.png" type="image/png">
+<link rel="apple-touch-icon" href="assets/ikona.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="preload" href="assets/fonts/grandstander-800-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<canvas id="game" aria-label="Herní plocha"></canvas>
+<div id="hud" hidden></div>
+<main id="hub" hidden></main>
+<section id="title" hidden></section>
+<div id="toasts" aria-live="polite"></div>
+<div id="overlay" hidden></div>
+<noscript><p style="padding:2rem">Hra potřebuje JavaScript. Bez něj Godias zůstane doma.</p></noscript>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
