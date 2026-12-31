@@ -75,8 +75,8 @@ export const STAGES = [
 /** Komplikace na patře. mods upravují run.env. */
 export const MUTATORS = {
   tma: { name: 'Vypadla elektřina', desc: 'Svítí jen Godiasova baterka. Baterie jsou z ovladače.', env: { dark: 1 }, reward: 1.25 },
-  klouze: { name: 'Čerstvě navoskováno', desc: 'Podlaha klouže. Všem.', env: { slide: 1 }, reward: 1.15 },
-  navstevy: { name: 'Návštěvní hodiny', desc: 'O třetinu víc lidí na chodbě, o třetinu víc zkušeností.', env: { spawn: 1.35, xp: 1.25 }, reward: 1.1 },
+  klouze: { name: 'Čerstvě navoskováno', desc: 'Godiasovi to klouže. Blázni mají protiskluzové ponožky.', env: { slide: 1 }, reward: 1.15 },
+  navstevy: { name: 'Návštěvní hodiny', desc: 'O třetinu víc lidí na chodbě, o třetinu víc zkušeností.', env: { spawn: 1.35, xp: 1.35 }, reward: 1.1 },
   kafepaty: { name: 'Pacienti našli kávovar', desc: 'Blázni jsou o 20 % rychlejší.', env: { foeSpd: 1.2 }, reward: 1.2 },
   dieta: { name: 'Dietní den', desc: 'Žádné kafe na zemi. Zato víc stravenek.', env: { noHeal: 1 }, reward: 1.6 },
   slavnost: { name: 'Narozeniny Napoleona', desc: 'Víc těžších případů, víc razítek.', env: { elite: 2.4 }, reward: 1.2 },

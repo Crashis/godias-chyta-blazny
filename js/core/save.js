@@ -1,7 +1,9 @@
-import { WEAPONS } from '../data/weapons.js';
-import { GEAR, GEAR_IDS, TALENTS } from '../data/gear.js';
-import { CLASSES, CLASS_LEVEL_MODS, CLASS_MAX, classXpNeed } from '../data/classes.js';
-import { BIOMES } from '../data/biomes.js';
+import { WEAPONS, WEAPON_IDS, SERVICE_MAX } from '../data/weapons.js';
+import { GEAR, GEAR_IDS, GEAR_MAX, TALENTS, TALENT_BY_ID } from '../data/gear.js';
+import { CLASSES, CLASS_IDS, CLASS_LEVEL_MODS, CLASS_MAX, classXpNeed } from '../data/classes.js';
+import { BIOMES, BIOME_IDS } from '../data/biomes.js';
+import { FOE_IDS, MINIBOSS_IDS, BOSS_IDS } from '../data/foes.js';
+import { ACHIEVEMENTS, FILE_STEPS, contractDef } from '../data/goals.js';
 import { addMods } from './util.js';
 
 const KEY = 'godias-chyta-blazny.v1';
@@ -24,20 +26,37 @@ export function freshSave() {
 
 const isObj = (v) => v && typeof v === 'object' && !Array.isArray(v);
 
-/** Doplní chybějící klíče, aby starší nebo poškozené uložení nespadlo. */
+const num = (v, max = Number.MAX_SAFE_INTEGER) => (Number.isFinite(v) && v > 0 ? Math.min(v, max) : 0);
+const int = (v, max) => Math.floor(num(v, max));
+
+/**
+ * Poskládá platnou hru z čehokoli, co přijde z úložiště nebo z kódu.
+ * Přebírá jen známé klíče a čísla v povoleném rozsahu, zbytek hry už nic nekontroluje.
+ */
 export function migrate(raw) {
-  const base = freshSave();
-  if (!isObj(raw)) return base;
-  for (const k in base) {
-    if (isObj(base[k])) base[k] = isObj(raw[k]) ? { ...base[k], ...raw[k] } : base[k];
-    else if (typeof raw[k] === typeof base[k]) base[k] = raw[k];
+  const s = freshSave();
+  if (!isObj(raw)) return s;
+  const take = (k, ids, fix) => { if (isObj(raw[k])) for (const id of ids) if (raw[k][id] !== undefined) s[k][id] = fix(raw[k][id], id); };
+  const caught = [...FOE_IDS, ...MINIBOSS_IDS, ...BOSS_IDS];
+  for (const k of ['gold', 'stamps', 'slippers']) s[k] = num(raw[k]);
+  take('gear', GEAR_IDS, (v) => int(v, GEAR_MAX));
+  take('talents', Object.keys(TALENT_BY_ID), (v, id) => int(v, TALENT_BY_ID[id].max));
+  take('weapons', WEAPON_IDS, (v) => int(v, SERVICE_MAX));
+  take('classes', CLASS_IDS, (v) => num(v));
+  take('beaten', BIOME_IDS, (v) => int(v, 999));
+  take('kills', caught, (v) => int(v));
+  take('files', caught, (v) => int(v, FILE_STEPS.length));
+  take('stats', Object.keys(s.stats), (v) => num(v));
+  take('settings', Object.keys(s.settings), (v, k) => (typeof s.settings[k] === 'boolean' ? !!v : num(v, 1)));
+  for (const a of ACHIEVEMENTS) if (raw.ach?.[a.id]) s.ach[a.id] = 1;
+  if (raw.seen?.finale) s.seen.finale = 1;
+  if (CLASSES[raw.cls] && s.classes[raw.cls] !== undefined) s.cls = raw.cls;
+  if (BIOMES[raw.last?.biome]) s.last = { biome: raw.last.biome, hazard: Math.max(1, int(raw.last.hazard, 1000)) };
+  for (const c of Array.isArray(raw.contracts) ? raw.contracts : []) {
+    if (s.contracts.length === 3 || !contractDef(c?.id) || int(c.n) < 1 || s.contracts.some((x) => x.id === c.id)) continue;
+    s.contracts.push({ id: c.id, n: int(c.n), have: num(c.have), gold: int(c.gold), stamps: int(c.stamps) });
   }
-  if (!Array.isArray(base.contracts)) base.contracts = [];
-  for (const k of ['gold', 'stamps', 'slippers']) if (!Number.isFinite(base[k]) || base[k] < 0) base[k] = 0;
-  for (const id in base.weapons) if (!WEAPONS[id]) delete base.weapons[id];
-  if (!CLASSES[base.cls] || base.classes[base.cls] === undefined) base.cls = 'osetrovatel';
-  if (!BIOMES[base.last.biome]) base.last = { biome: 'prijem', hazard: 1 };
-  return base;
+  return s;
 }
 
 export function load() {

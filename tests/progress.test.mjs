@@ -1,10 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { Rng } from '../js/core/util.js';
-import { freshSave, exportSave, importSave, biomeUnlocked, maxHazard } from '../js/core/save.js';
+import { freshSave, exportSave, importSave, migrate, loadoutMods, biomeUnlocked, maxHazard } from '../js/core/save.js';
 import { settle, fillContracts, grantAchievements, rankOf } from '../js/core/progress.js';
 import { Run } from '../js/game/run.js';
-import { ACHIEVEMENTS, FILE_STEPS } from '../js/data/goals.js';
+import { ACHIEVEMENTS, CONTRACTS, FILE_STEPS, contractDef } from '../js/data/goals.js';
 
 /** V uložené hře nesmí skončit NaN ani záporná měna. */
 const sane = (s) => { for (const v of [s.gold, s.stamps, s.slippers, ...Object.values(s.stats), ...Object.values(s.kills)]) assert.ok(Number.isFinite(v) && v >= 0); };
@@ -70,4 +71,54 @@ test('hodnosti stoupají a každý diplom jde splnit', () => {
   assert.equal(rankOf(1e9).next, null);
   const s = start();
   for (const a of ACHIEVEMENTS) assert.ok(Number.isFinite(a.value(s)) && a.goal > 0, a.id);
+});
+
+test('poškozený kód se při nahrání opraví a směna s ním doběhne', () => {
+  const s = start();
+  const code = (o) => btoa(unescape(encodeURIComponent(JSON.stringify({ ...s, ...o }))));
+  const bad = importSave(code({
+    gold: 'hodně', stamps: -5, slippers: null, gear: { sitka: 99, nesmysl: 3 }, talents: { naskok: 1e9, stisk: 'x' }, weapons: { sitka: 'x', radio: 50, bomba: 1 },
+    classes: { osetrovatel: 'x' }, cls: 'reditel', beaten: { prijem: -2, mars: 'x' }, kills: { pyzamak: null, '<b>': 4 }, files: { pyzamak: 77 },
+    last: { biome: 'prijem', hazard: 'bad' }, stats: { caught: '<img src=x onerror=alert(1)>', time: null }, settings: { music: 'x', sfx: 9 },
+    contracts: [null, { id: 'old' }, { id: 'chyt', n: 0 }, { id: 'zdi', n: 60 }, { id: 'zdi', n: 60 }]
+  }));
+  sane(bad);
+  assert.equal(bad.stats.caught, 0);
+  assert.equal(bad.talents.naskok, 3);
+  assert.deepEqual([bad.weapons.sitka, bad.weapons.radio, bad.weapons.bomba], [0, 10, undefined]);
+  assert.deepEqual(bad.last, { biome: 'prijem', hazard: 1 });
+  assert.deepEqual(Object.keys(bad.kills), ['pyzamak']);
+  assert.equal(bad.settings.sfx, 1);
+  assert.equal(bad.contracts.length, 1);
+  fillContracts(bad, new Rng(1));
+  settle(bad, result({ gold: 45 }), new Rng(2));
+  assert.equal(bad.stats.runs, 1);
+  sane(bad);
+  const run = new Run({ biome: bad.last.biome, hazard: bad.last.hazard, base: loadoutMods(bad), weapons: bad.weapons, seed: 1 });
+  run.step(1 / 60);
+  assert.ok(run.foes.every((e) => Number.isFinite(e.hp)));
+  for (const junk of [null, [], 'x', { contracts: 5, stats: 1 }]) sane(migrate(junk));
+});
+
+test('každý úkol se plní číslem ze skutečné směny', () => {
+  const run = new Run({ biome: 'prijem', seed: 3 });
+  run.giveRelic('kniha');
+  run.step(1 / 60);
+  run.giveUp();
+  for (const c of CONTRACTS) assert.ok(Number.isFinite(run.over[c.stat]), c.id);
+  const s = start();
+  s.contracts = [{ id: 'nalezy', n: 4, have: 2, gold: 10, stamps: 1 }];
+  settle(s, run.over, new Rng(2));
+  assert.equal(s.contracts[0].have, 3);
+});
+
+test('úkoly mají správné tvary', () => {
+  const t = (id, n) => contractDef(id).text(n);
+  assert.deepEqual([t('bosse', 3), t('bosse', 5), t('ukoly', 2), t('nalezy', 4), t('nalezy', 6), t('uprava', 4)], [
+    'Uklidni 3 těžké případy', 'Uklidni 5 těžkých případů', 'Splň 2 vedlejší úkoly na patře', 'Najdi 4 nálezy', 'Najdi 6 nálezů', 'Namontuj 4 úpravy bez záruky']);
+});
+
+test('hra i service worker používají stejnou mezipaměť', () => {
+  const name = (f) => readFileSync(new URL(f, import.meta.url), 'utf8').match(/godias-\d+/)[0];
+  assert.equal(name('../js/main.js'), name('../sw.js'));
 });

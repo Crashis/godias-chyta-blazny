@@ -134,6 +134,7 @@ export class Run {
       crit: (b.crit || 0) + g('crit') + st.crit
     };
     const base = d.status || {}, f = w.flags;
+    if (f.solo) { w.s.dmg *= w.s.count; w.s.count = 1; } // jeden velký kus, další mu jen přidají sílu
     w.status = {
       sleep: (base.sleep || 0) + (f.sleep || 0), wet: (base.wet || 0) + (f.wet || 0),
       sticky: (base.sticky || 0) + (f.sticky || 0), tickle: f.tickle || 0, hot: f.hot || 0
@@ -260,22 +261,24 @@ export class Run {
     this.level++;
     this.p.ult = Math.min(ULT_MAX, this.p.ult + 4);
     if (this.has.calendar) { addMods(this.mods, { dmg: 0.01 }); this.recalc(); }
-    const slot = NEW_WEAPON_LEVELS.includes(this.level) && this.weapons.length < MAX_WEAPONS ? this.weaponCards() : [];
-    if (slot.length) this.queue.push({ type: 'weapon', cards: slot });
-    else this.queue.push({ type: 'level', level: this.level, cards: null, min: 0 });
+    this.queue.push({ type: NEW_WEAPON_LEVELS.includes(this.level) ? 'weapon' : 'level', level: this.level, cards: null, min: 0 });
     this.fx.event('levelup', this.level);
   }
 
   /** Vrátí volbu, na kterou se čeká. Karty se losují až při zobrazení, aby počítaly s aktuální výbavou. */
   pending() {
-    while (this.queue.length && this.queue[0].cards && !this.queue[0].cards.length) {
+    for (;;) {
+      const q = this.queue[0];
+      if (!q || q.type === 'shop') return q || null;
+      if (q.type === 'weapon' && !q.cards) {
+        q.cards = this.weapons.length < MAX_WEAPONS ? this.weaponCards() : [];
+        if (!q.cards.length) { q.type = 'level'; q.cards = null; }
+      }
+      q.cards ??= q.type === 'relic' ? this.relicCards() : this.rollCards(q.min);
+      if (q.cards.length) return q;
       this.queue.shift();
       this.addGold(60, true);
     }
-    const q = this.queue[0];
-    if (!q) return null;
-    if (q.type === 'level' && !q.cards) q.cards = this.rollCards(q.min);
-    return q;
   }
 
   choose(i) {
@@ -352,7 +355,7 @@ export class Run {
     if (it.mods) { addMods(this.mods, it.mods); if (it.mods.revive) this.p.revives += it.mods.revive; this.recalc(); }
     if (it.heal) this.heal(this.st.maxHp * it.heal, true);
     if (it.card) this.queue.push({ type: 'level', level: 0, cards: null, min: it.card });
-    if (it.relic) this.queue.push({ type: 'relic', cards: this.relicCards() });
+    if (it.relic) this.queue.push({ type: 'relic', cards: null });
     if (it.rerolls) this.rerolls += it.rerolls;
     if (it.ult) this.p.ult = ULT_MAX;
     if (it.lottery) {
@@ -715,8 +718,7 @@ export class Run {
   harm(e, d, { w = null, crit = false, a = null, kb = 0, quiet = false } = {}) {
     if (e.dead || e.hidden) return false;
     if (e.tickle > 0) d *= 1.25;
-    if (e.asleep > 0) d *= 1.6 + (this.has.teddy ? 0.4 : 0);
-    if (this.hazeT > 0) d *= 1.3;
+    if (e.asleep > 0 || this.hazeT > 0) d *= 1.6 + (this.has.teddy ? 0.4 : 0);
     if (e.boss || e.mini || e.elite) d *= this.st.bossDmg;
     if (this.has.coldcoffee && this.p.hp < this.st.maxHp * 0.5) d *= 1.3;
     if (this.has.streak) d *= 1 + Math.min(0.4, this.has.streak.t * 0.02);
@@ -876,8 +878,8 @@ export class Run {
     if (e !== this.boss) return;
     this.boss = null;
     this.phase = 'leave';
-    this.foeShots.length = 0;
-    this.rings.length = 0;
+    this.foeShots = [];
+    this.rings = [];
     this.zones = this.zones.filter((z) => z.own === 'me');
     for (const q of this.pickups) q.pull = true;
     if (e.boss) this.slippers += this.hazard >= 3 ? 2 : 1;
@@ -993,7 +995,7 @@ export class Run {
       if (hypot(p.x - sp.x, p.y - sp.y) < 95) sp.prog += dt; else sp.prog = Math.max(0, sp.prog - dt * 0.35);
       if (sp.prog >= sp.need) {
         sp.done = true;
-        this.queue.push({ type: 'relic', cards: this.relicCards() });
+        this.queue.push({ type: 'relic', cards: null });
         this.fx.say(this.rng.pick(GODIAS.relic));
       }
     }
@@ -1063,8 +1065,7 @@ export class Run {
       gold: Math.round(this.gold), stamps: Math.round(this.stamps), slippers: this.slippers,
       kills: this.kills, ...this.tally, goldFound: Math.round(this.tally.goldFound),
       classXp: Math.round((this.time / 9 + this.tally.stages * 22 + (win ? 60 : 0)) * (1 + (this.hazard - 1) * 0.35)),
-      weapons: this.weapons.map((w) => ({ id: w.id, lvl: w.lvl, done: w.done, ocs: w.ocs.slice() })),
-      relics: this.relics.slice()
+      weapons: this.weapons.map((w) => ({ id: w.id, lvl: w.lvl, done: w.done, ocs: w.ocs.slice() }))
     };
     this.fx.event('over', win);
   }

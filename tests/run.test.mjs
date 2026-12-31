@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Run, xpNeed } from '../js/game/run.js';
 import { GameMap, TILE } from '../js/game/map.js';
-import { spawnFoe, spawnBoss } from '../js/game/foes.js';
+import { spawnFoe, spawnBoss, updateFoeStuff } from '../js/game/foes.js';
 import { play } from '../tools/bot.mjs';
 import { Rng } from '../js/core/util.js';
 import { FOES, BOSSES, MINIBOSSES } from '../js/data/foes.js';
@@ -160,5 +160,48 @@ test('celé směny ve všech pavilonech doběhnou', () => {
     assert.equal(over.stages, 4);
     assert.ok(over.slippers >= 1);
     sane(run);
+  }
+});
+
+test('víc povýšení naráz nenabídne zbraň ani nález, který už Godias má', () => {
+  for (let seed = 1; seed <= 40; seed++) {
+    const run = calm({ seed });
+    run.gainXp(900);
+    for (let i = 0; i < 4; i++) run.queue.push({ type: 'relic', cards: null });
+    for (let g = 0; run.pending() && g < 80; g++) run.choose(0);
+    const ids = run.weapons.map((w) => w.id);
+    assert.equal(new Set(ids).size, ids.length);
+    assert.ok(ids.length > 1 && ids.length <= 4);
+    assert.equal(run.relics.length, 4);
+  }
+});
+
+test('velká vizita přidá přesně 60 % účinku', () => {
+  const run = calm();
+  const hurt = (o) => { const e = run.foes[0]; Object.assign(e, { hp: 1e6, max: 1e6, asleep: 0, tickle: 0, elite: false }, o); run.harm(e, 100); return Math.round(1e6 - e.hp); };
+  assert.equal(hurt({}), 100);
+  assert.equal(hurt({ asleep: 2 }), 160);
+  run.hazeT = 6;
+  assert.equal(hurt({ asleep: 2 }), 160);
+});
+
+test('boss dodělaný odvetou uprostřed zásahu nerozbije střely ani vlny', () => {
+  for (const kind of ['foeShots', 'rings']) {
+    const run = calm();
+    run.giveRelic(RELICS.find((r) => r.flag === 'beans').id);
+    run.foes.length = 0;
+    run.callBoss();
+    Object.assign(run.boss, { x: run.p.x + 60, y: run.p.y, hp: 1 });
+    run.buildGrid();
+    run.p.inv = 0;
+    const far = { x: run.p.x + 5, y: run.p.y - 300, vx: 0, vy: 0, life: 9, spin: 0, r: 6, dmg: 5, v: 0, max: 999, hit: false }, near = { ...far, x: run.p.x, y: run.p.y - 12 };
+    run.map.clear(far.x, far.y, 40);
+    if (kind === 'rings') Object.assign(near, { x: run.p.x + 100, r: 100 });
+    run[kind].push(far, { ...far }, near);
+    updateFoeStuff(run, 1 / 60);
+    assert.equal(run.phase, 'leave', kind);
+    run.queue.length = 0;
+    for (let i = 0; i < 5; i++) run.step(1 / 60);
+    assert.ok(run[kind].every(Boolean));
   }
 });

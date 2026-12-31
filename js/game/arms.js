@@ -312,7 +312,7 @@ const ARMS = {
       const n = w.s.count;
       for (let i = 0; i < n; i++) {
         const side = fan(n, i, 46), back = 560 + Math.abs(fan(n, i, 34));
-        shot(run, w, n === 1 && w.flags && w.mods.area > 0.8 ? 'stork' : 'pigeon', a, {
+        shot(run, w, w.flags.solo ? 'stork' : 'pigeon', a, {
           k, mode: 'pigeon', x: e.x - Math.cos(a) * back - Math.sin(a) * side, y: e.y - Math.sin(a) * back + Math.cos(a) * side, life: 1120 / w.s.speed, bomb: run.rng.range(0, 0.25)
         });
       }
@@ -382,7 +382,8 @@ const MOVE = {
     if (o.homing) steer(run, o, dt, o.homing, 300);
     o.x += o.vx * dt; o.y += o.vy * dt + Math.sin(o.age * 3 + o.a * 5) * 14 * dt;
     o.vx *= 1 - 0.25 * dt; o.vy *= 1 - 0.25 * dt;
-    return pierceHit(run, o);
+    if (pierceHit(run, o)) o.life = 0; // konec i s případným prasknutím řeší updateShots
+    return false;
   },
   lob(run, o) {
     const k = clamp(o.age / o.T, 0, 1);

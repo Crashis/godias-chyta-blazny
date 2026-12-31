@@ -75,7 +75,7 @@ export function reportWindow(r, rep, quote) {
     ...(rep.clsLevel ? [`${CLASSES[r.cls].name}: praxe na stupni <b>${rep.clsLevel}</b>`] : []),
     ...rep.unlocked.map((b) => `${BIOMES[b].name}: odemčen stupeň <b>${r.hazard + 1}</b>`),
     ...Object.entries(BIOMES).filter(([, b]) => rep.unlocked.length && b.req && b.req[0] === r.biome && b.req[1] === r.hazard).map(([, b]) => `Nový pavilon: <b>${b.name}</b>`),
-    ...rep.contracts.map((c) => `Jiřina odškrtla: <b>${contractDef(c.id).text(fmt(c.n))}</b> ${reward(c)}`),
+    ...rep.contracts.map((c) => `Jiřina odškrtla: <b>${contractDef(c.id).text(c.n)}</b> ${reward(c)}`),
     ...rep.ach.map((a) => `Diplom: <b>${a.name}</b> ${reward(a.reward)}`),
     ...rep.files.map((f) => `Spis doplněn: <b>${FOES[f.id] ? FOES[f.id].name : 'těžký případ'}</b> ${reward(f)}`)
   ];

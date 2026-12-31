@@ -2,9 +2,11 @@ import { BIOMES, BIOME_IDS } from './biomes.js';
 import { FOES } from './foes.js';
 import { WEAPONS } from './weapons.js';
 import { GEAR_IDS } from './gear.js';
+import { fmt, plural } from '../core/util.js';
 
 const sum = (o) => Object.values(o || {}).reduce((a, b) => a + b, 0);
 const beaten = (s, b) => s.beaten[b] || 0;
+const some = (n, few, many) => `${fmt(n)} ${plural(n, few, few, many)}`;
 const a = (id, name, desc, goal, value, reward) => ({ id, name, desc, goal, value, reward });
 
 /** Diplomy na nástěnce. value(save) vrací postup, goal cíl. */
@@ -54,19 +56,19 @@ export const ACHIEVEMENTS = [
 
 /** Úkoly od vrchní sestry. stat = klíč ve výsledku směny; mode add = sčítá se, max = musí padnout v jedné směně. */
 export const CONTRACTS = [
-  { id: 'chyt', text: (n) => `Chyť ${n} bláznů`, stat: 'caught', mode: 'add', base: 350, step: 250, gold: 120 },
-  { id: 'kombo', text: (n) => `Udělej kombo ${n}`, stat: 'bestCombo', mode: 'max', base: 60, step: 30, gold: 130, cap: 600 },
-  { id: 'zdi', text: (n) => `Zbourej ${n} kusů zdi`, stat: 'walls', mode: 'add', base: 60, step: 30, gold: 90 },
+  { id: 'chyt', text: (n) => `Chyť ${fmt(n)} bláznů`, stat: 'caught', mode: 'add', base: 350, step: 250, gold: 120 },
+  { id: 'kombo', text: (n) => `Udělej kombo ${fmt(n)}`, stat: 'bestCombo', mode: 'max', base: 60, step: 30, gold: 130, cap: 600 },
+  { id: 'zdi', text: (n) => `Zbourej ${fmt(n)} kusů zdi`, stat: 'walls', mode: 'add', base: 60, step: 30, gold: 90 },
   { id: 'patra', text: (n) => `Projdi ${n} pater`, stat: 'stages', mode: 'add', base: 5, step: 2, gold: 140 },
   { id: 'uroven', text: (n) => `Dosáhni ${n}. úrovně`, stat: 'level', mode: 'max', base: 18, step: 3, gold: 120, cap: 50 },
-  { id: 'stravenky', text: (n) => `Posbírej ${n} stravenek`, stat: 'goldFound', mode: 'add', base: 250, step: 200, gold: 130 },
-  { id: 'bosse', text: (n) => `Uklidni ${n} těžkých případů`, stat: 'minis', mode: 'add', base: 3, step: 1, gold: 150 },
-  { id: 'ukoly', text: (n) => `Splň ${n} vedlejších úkolů na patře`, stat: 'objectives', mode: 'add', base: 2, step: 1, gold: 150 },
+  { id: 'stravenky', text: (n) => `Posbírej ${fmt(n)} stravenek`, stat: 'goldFound', mode: 'add', base: 250, step: 200, gold: 130 },
+  { id: 'bosse', text: (n) => `Uklidni ${some(n, 'těžké případy', 'těžkých případů')}`, stat: 'minis', mode: 'add', base: 3, step: 1, gold: 150 },
+  { id: 'ukoly', text: (n) => `Splň ${some(n, 'vedlejší úkoly', 'vedlejších úkolů')} na patře`, stat: 'objectives', mode: 'add', base: 2, step: 1, gold: 150 },
   { id: 'kafe', text: (n) => `Vypij ${n} kafí`, stat: 'coffee', mode: 'add', base: 8, step: 3, gold: 80 },
-  { id: 'skluz', text: (n) => `Skluzni se ${n}×`, stat: 'dashes', mode: 'add', base: 60, step: 25, gold: 80 },
-  { id: 'nalezy', text: (n) => `Najdi ${n} nálezů`, stat: 'relics', mode: 'add', base: 4, step: 2, gold: 130 },
+  { id: 'skluz', text: (n) => `Sklouzni se ${fmt(n)}×`, stat: 'dashes', mode: 'add', base: 60, step: 25, gold: 80 },
+  { id: 'nalezy', text: (n) => `Najdi ${some(n, 'nálezy', 'nálezů')}`, stat: 'relics', mode: 'add', base: 4, step: 2, gold: 130 },
   { id: 'akce', text: (n) => `Použij velkou akci ${n}×`, stat: 'ults', mode: 'add', base: 6, step: 3, gold: 100 },
-  { id: 'uprava', text: (n) => `Namontuj ${n} úprav bez záruky`, stat: 'ocs', mode: 'add', base: 4, step: 2, gold: 130 }
+  { id: 'uprava', text: (n) => `Namontuj ${some(n, 'úpravy', 'úprav')} bez záruky`, stat: 'ocs', mode: 'add', base: 4, step: 2, gold: 130 }
 ];
 
 export function makeContract(rng, save) {

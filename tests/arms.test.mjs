@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Run } from '../js/game/run.js';
+import { updateShots } from '../js/game/arms.js';
 import { WEAPONS } from '../js/data/weapons.js';
 import { CLASSES } from '../js/data/classes.js';
 import { spawnFoe } from '../js/game/foes.js';
@@ -63,4 +64,25 @@ test('každá velká akce proběhne a vybije se', () => {
     assert.ok(run.p.ult < 100);
     sane(run);
   }
+});
+
+test('praskavá bublina praskne i po posledním zásahu', () => {
+  const run = arena('bublifuk', ['prask']);
+  run.foes.length = 0;
+  let booms = 0;
+  run.fx = new Proxy({}, { get: (_, k) => () => { if (k === 'blast') booms++; } });
+  const s = run.map.spot(run.rng, run.p.x, run.p.y, 90, 200);
+  const e = spawnFoe(run, 'pyzamak', s.x, s.y);
+  e.hp = e.max = 1e6;
+  run.buildGrid();
+  run.shots.push({ kind: 'bubble', mode: 'bubble', w: run.weapons[0], k: 1, x: e.x, y: e.y, vx: 0, vy: 0, a: 0, r: 30, life: 3, age: 0, spin: 0, pierce: 1, hits: new Set(), homing: 0, finale: 80 });
+  updateShots(run, 1 / 60);
+  assert.equal(booms, 1);
+});
+
+test('čáp letí vždy jen jeden a holubi navíc ho posílí', () => {
+  const one = arena('holubi', ['cap']).weapons[0], more = arena('holubi', ['cap', 'eskadra']).weapons[0];
+  assert.equal(one.s.count, 1);
+  assert.equal(more.s.count, 1);
+  assert.ok(more.s.dmg > one.s.dmg * 2);
 });

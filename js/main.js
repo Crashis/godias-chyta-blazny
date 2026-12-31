@@ -1,4 +1,4 @@
-import { Rng, hypot } from './core/util.js';
+import { Rng, fmt, hypot } from './core/util.js';
 import { load, store, wipe, freshSave, exportSave, importSave, loadoutMods, biomeUnlocked, maxHazard, pay } from './core/save.js';
 import { settle, fillContracts, grantAchievements } from './core/progress.js';
 import { initAudio, sfx, setVolume, playMusic, stopMusic, pauseAudio, TUNE } from './core/audio.js';
@@ -115,18 +115,17 @@ function endRun() {
   hud.stick(false); stayAwake(false); buzz(r.win ? [30, 40, 30, 40, 90] : 160);
   sfx(r.win ? 'win' : 'lose');
   stopMusic();
-  const finale = r.win && r.biome === 'mars' && !save.seen.finale;
-  if (finale) { save.seen.finale = 1; persist(); }
   openWin('report', reportWindow(r, report, ''));
-  if (finale) ui.after = storyWindow('Pokoj číslo 13', '<p class="lead" style="font-size:1.1rem">Ráno Godias odemkl skříňku a našel v ní druhou jmenovku. Stálo na ní: <b>Godias, pokoj 13</b>. Chvíli na ni koukal. Potom si ji připnul vedle té první.</p><p>„Dvě jmenovky,“ řekl si, „to jsou dva obědy.“ A šel domů.</p><p class="next" style="margin-top:.8rem">Konec hlavního příběhu. Stupně 1 až 5 a nekonečné přesčasy čekají dál.</p>', 'Dva obědy zní dobře');
 }
+
+const FINALE = storyWindow('Pokoj číslo 13', '<p class="lead" style="font-size:1.1rem">Ráno Godias odemkl skříňku a našel v ní druhou jmenovku. Stálo na ní: <b>Godias, pokoj 13</b>. Chvíli na ni koukal. Potom si ji připnul vedle té první.</p><p>„Dvě jmenovky,“ řekl si, „to jsou dva obědy.“ A šel domů.</p><p class="next" style="margin-top:.8rem">Konec hlavního příběhu. Stupně 1 až 5 a nekonečné přesčasy čekají dál.</p>', 'Dva obědy zní dobře');
 
 function toHub() {
   mode = 'hub'; run = null; paused = false;
   hudEl.hidden = true; titleEl.hidden = true; hubEl.hidden = false;
   ui.tip = TIPS[rng.int(0, TIPS.length - 1)];
   closeWin();
-  if (ui.after) { openWin('story', ui.after); ui.after = null; }
+  if (save.beaten.mars && !save.seen.finale) { save.seen.finale = 1; persist(); openWin('story', FINALE); }
   playMusic(TUNE.hub);
   drawHub();
 }
@@ -173,9 +172,9 @@ const ACTS = {
   export() { const t = $('#code'); t.value = exportSave(save); t.select(); navigator.clipboard?.writeText(t.value).then(() => toast('Kód je ve schránce.', 'good'), () => toast('Kód je v políčku, zkopíruj ho ručně.')); },
   import() {
     try { ui.incoming = importSave($('#code').value); } catch { toast('Tenhle kód nejde přečíst. Zkopíruj ho celý.'); sfx('nope'); return; }
-    openWin('ask', askWindow('Nahrát postup z kódu?', `Kód obsahuje ${ui.incoming.stats.caught} chycených bláznů. Současný postup v tomto prohlížeči přepíše.`, 'Přepsat a nahrát', 'doimport'));
+    openWin('ask', askWindow('Nahrát postup z kódu?', `Kód obsahuje ${fmt(ui.incoming.stats.caught)} chycených bláznů. Současný postup v tomto prohlížeči přepíše.`, 'Přepsat a nahrát', 'doimport'));
   },
-  doimport() { save = ui.incoming; ui.incoming = null; fillContracts(save, rng); applySettings(); persist(); closeWin(); drawHub(); toast('Postup je nahraný.', 'good'); },
+  doimport() { save = ui.incoming; ui.incoming = null; fillContracts(save, rng); ui.biome = save.last.biome; ui.hazard = save.last.hazard; applySettings(); persist(); closeWin(); drawHub(); toast('Postup je nahraný.', 'good'); },
   wipe() { openWin('ask', askWindow('Smazat celý postup?', 'Zmizí výbava, zbraně, diplomy i zlatý plášť. Vrátit to nejde.', 'Smazat všechno', 'dowipe')); },
   dowipe() { wipe(); save = freshSave(); fillContracts(save, rng); ui.biome = 'prijem'; ui.hazard = 1; applySettings(); persist(); closeWin(); drawHub(); },
   close() { closeWin(); if (mode === 'run' && paused) openWin('pause', pauseWindow(run, save)); },
@@ -191,7 +190,7 @@ const ACTS = {
   giveup() { openWin('ask', askWindow('Skončit směnu?', 'Stravenky i razítka z téhle směny ti zůstanou, ale směna se počítá jako nedokončená.', 'Skončit směnu', 'dogiveup')); },
   dogiveup() { paused = false; closeWin(); run.giveUp(); endT = 1; },
   tohub: () => toHub(),
-  again: () => { ui.after = null; startRun(); }
+  again: () => startRun()
 };
 /** Chrání před nechtěným klepnutím ve chvíli, kdy karty vyskočí. */
 const early = () => performance.now() - openedAt < 260;
@@ -301,7 +300,7 @@ toTitle();
 if ('serviceWorker' in navigator && location.protocol === 'https:') {
   // první návštěva proběhne bez workeru, takže už stažené soubory uložíme odsud
   const files = () => ['./', ...new Set(performance.getEntriesByType('resource').map((r) => r.name).filter((u) => u.startsWith(location.origin) && !u.includes('sw.js')))];
-  addEventListener('load', () => navigator.serviceWorker.register('sw.js').then(() => caches.open('godias-1')).then((c) => c.addAll(files())).catch(() => {}));
+  addEventListener('load', () => navigator.serviceWorker.register('sw.js').then(() => caches.open('godias-2')).then((c) => c.addAll(files())).catch(() => {}));
 }
 document.fonts.load('800 20px Grandstander', 'Čeština').catch(() => {}).finally(() => requestAnimationFrame(frame));
 if (new URLSearchParams(location.search).has('dev')) window.__hra = { get run() { return run; }, get save() { return save; }, view, ui, acts: ACTS, drawHub, showPending };

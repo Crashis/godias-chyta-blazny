@@ -95,7 +95,7 @@ const PAGES = {
   nastenka(save) {
     const done = ACHIEVEMENTS.filter((a) => save.ach[a.id]).length;
     const list = ACHIEVEMENTS.map((a) => ({ a, ok: !!save.ach[a.id], k: Math.min(1, a.value(save) / a.goal) })).sort((x, y) => x.ok - y.ok || y.k - x.k);
-    return `<h2>Úkoly od vrchní sestry Jiřiny</h2><p class="lead">Plní se samy během směn. Za každý splněný napíše Jiřina nový.</p><div class="grid">${save.contracts.map((c) => `<div class="task"><b>${contractDef(c.id).text(fmt(c.n))}</b>${meter(c.have / c.n)}<div class="row"><span>${fmt(c.have)} / ${fmt(c.n)}</span>${reward(c)}</div></div>`).join('')}</div>
+    return `<h2>Úkoly od vrchní sestry Jiřiny</h2><p class="lead">Plní se samy během směn. Za každý splněný napíše Jiřina nový.</p><div class="grid">${save.contracts.map((c) => `<div class="task"><b>${contractDef(c.id).text(c.n)}</b>${meter(c.have / c.n)}<div class="row"><span>${fmt(c.have)} / ${fmt(c.n)}</span>${reward(c)}</div></div>`).join('')}</div>
     <h2 class="sec">Diplomy (${done} z ${ACHIEVEMENTS.length})</h2><div class="grid">${list.map(({ a, ok, k }) => `<div class="dipl ${ok ? 'done' : ''}"><h3>${a.name}</h3><p>${a.desc}</p>${ok ? '<b class="next">Visí na zdi</b>' : `${meter(k)}<div class="row"><span>${fmt(a.value(save))} / ${fmt(a.goal)}</span>${reward(a.reward)}</div>`}</div>`).join('')}</div>`;
   },
 

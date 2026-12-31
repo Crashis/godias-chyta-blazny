@@ -258,7 +258,7 @@ export const WEAPONS = {
       oc('dech', 'Dlouhý dech', '+2 bubliny.', { count: 2, dmg: -0.05 }),
       oc('duha', 'Duhové bubliny', 'Rozesmějí. Rozesmátý blázen se chytá líp.', { dmg: 0.15 }, { tickle: 3 }),
       wild('prask', 'Praskavé', 'Bublina na konci praskne a zasáhne okolí.', {}, { finale: 80 }),
-      wild('obri', 'Obří bublina', 'Jedna, zato jako skříň. +200 % velikost, +160 % účinek, projde vším.', { area: 2, dmg: 1.6, count: -2, pierce: 20, rate: -0.25 }),
+      wild('obri', 'Obří bublina', 'Jedna, zato jako skříň. +200 % velikost, +160 % účinek, projde vším. Bubliny navíc ji posílí.', { area: 2, dmg: 1.6, count: -2, pierce: 20, rate: -0.25 }, { solo: true }),
       wild('stado', 'Zamilované bubliny', 'Bubliny se lepí na nejbližšího blázna.', { speed: 0.6 }, { homing: 3 })
     ]
   },
@@ -334,8 +334,8 @@ export const WEAPONS = {
       oc('tresen', 'Po třešních', '+45 % účinek a barva nepustí.', { dmg: 0.45 }),
       oc('postovni', 'Poštovní holubi', 'Občas donesou stravenku.', { dmg: 0.1 }, { killGold: 0.1 }),
       wild('eskadra', 'Celá náměstí', '+6 holubů, −30 % účinek.', { count: 6, dmg: -0.3 }),
-      wild('cap', 'Zmatený čáp', 'Jeden čáp místo hejna: +260 % účinek, +90 % velikost.', { dmg: 2.6, area: 0.9, count: -3 }),
-      wild('lepivi', 'Přírodní lepidlo', 'Zasažení se lepí k zemi a pod nimi zůstane kaluž.', {}, { sticky: 2, puddle: true })
+      wild('cap', 'Zmatený čáp', 'Jeden čáp místo hejna: +260 % účinek, +90 % velikost. Holubi navíc ho posílí.', { dmg: 2.6, area: 0.9, count: -3 }, { solo: true }),
+      wild('lepivi', 'Přírodní lepidlo', 'Zasažení se lepí k zemi a po chycených občas zůstane kaluž.', {}, { sticky: 2, puddle: true })
     ]
   }
 };

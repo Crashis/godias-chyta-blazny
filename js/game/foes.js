@@ -465,8 +465,10 @@ export function updateFoeStuff(run, dt) {
   const p = run.p;
   if (run.freeze > 0) return;
   const block = run.weapons.find((w) => w.id === 'tacy' && w.flags.block);
+  // zásah může přes nálezy dorazit bosse a ten seznamy vymění, proto se dojíždí na původních
+  const { foeShots, rings } = run;
   let j = 0;
-  for (const s of run.foeShots) {
+  for (const s of foeShots) {
     s.x += s.vx * dt; s.y += s.vy * dt; s.life -= dt; s.spin += dt * 7;
     let gone = s.life <= 0;
     if (!gone && run.map.solidAt(s.x, s.y)) { gone = true; run.fx.burst('crumb', s.x, s.y, 2); }
@@ -478,18 +480,18 @@ export function updateFoeStuff(run, dt) {
     }
     if (gone) {
       if (s.cloud) run.zones.push({ own: 'foe', kind: 'spores', x: s.x, y: s.y, r: s.cloud, delay: 0, life: 3, tick: 0.5, t: 0, age: 0, dmg: s.dmg * 0.6 });
-    } else run.foeShots[j++] = s;
+    } else foeShots[j++] = s;
   }
-  run.foeShots.length = j;
+  foeShots.length = j;
 
   j = 0;
-  for (const g of run.rings) {
+  for (const g of rings) {
     g.r += g.v * dt;
     if (!g.hit && Math.abs(hypot(p.x - g.x, p.y - 10 - g.y) - g.r) < 13) {
       if (p.dash > 0) g.hit = true;
       else if (p.inv <= 0) { g.hit = true; run.hurt(g.dmg, null); }
     }
-    if (g.r < g.max) run.rings[j++] = g;
+    if (g.r < g.max) rings[j++] = g;
   }
-  run.rings.length = j;
+  rings.length = j;
 }
